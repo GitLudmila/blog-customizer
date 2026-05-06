@@ -1,6 +1,8 @@
 import { ArrowButton } from 'src/ui/arrow-button';
 import { Button } from 'src/ui/button';
+import { RadioGroup } from 'src/ui/radio-group';
 import { Select } from 'src/ui/select';
+import { Separator } from 'src/ui/separator';
 import { Text } from 'src/ui/text';
 
 import {
@@ -16,10 +18,7 @@ import {
 
 import styles from './ArticleParamsForm.module.scss';
 import clsx from 'clsx';
-import { RadioGroup } from 'src/ui/radio-group';
-import { Separator } from 'src/ui/separator';
-import { FormEvent, useRef, useState } from 'react';
-import { useOutsideClickClose } from 'src/ui/select/hooks/useOutsideClickClose';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 
 type ArticleParamsFormProps = {
 	formArticleState: ArticleStateType;
@@ -56,23 +55,31 @@ export const ArticleParamsForm = ({
 		setFormArticleState(formState);
 	};
 
-	useOutsideClickClose({
-		rootRef: rootRef,
-		isOpen: formIsOpen,
-		onChange: setFormIsOpen,
-	});
+	useEffect(() => {
+		if (!formIsOpen) {
+			return;
+		}
+
+		const handleClickOutside = (event: MouseEvent) => {
+			if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+				setFormIsOpen(false);
+			}
+		};
+
+		document.addEventListener('click', handleClickOutside);
+		return () => {
+			document.removeEventListener('click', handleClickOutside);
+		};
+	}, [formIsOpen, rootRef]);
 
 	return (
-		<>
+		<div ref={rootRef}>
 			<ArrowButton isOpen={formIsOpen} onClick={formToggle} />
 			<aside
-				ref={rootRef}
-				onSubmit={applyForm}
-				onReset={clearForm}
 				className={clsx(styles.container, {
 					[styles.container_open]: formIsOpen,
 				})}>
-				<form className={styles.form}>
+				<form className={styles.form} onSubmit={applyForm} onReset={clearForm}>
 					<Text size={31} weight={800} uppercase>
 						Задайте параметры
 					</Text>
@@ -80,22 +87,21 @@ export const ArticleParamsForm = ({
 						title='Шрифт'
 						selected={formState.fontFamilyOption}
 						options={fontFamilyOptions}
-						onChange={(value) =>
-							handleSelect('fontFamilyOption', value)
-						}></Select>
+						onChange={(value) => handleSelect('fontFamilyOption', value)}
+					/>
 					<RadioGroup
 						title='Размер шрифта'
 						name='font-size'
 						options={fontSizeOptions}
 						selected={formState.fontSizeOption}
-						onChange={(value) =>
-							handleSelect('fontSizeOption', value)
-						}></RadioGroup>
+						onChange={(value) => handleSelect('fontSizeOption', value)}
+					/>
 					<Select
 						title='Цвет шрифта'
 						selected={formState.fontColor}
 						options={fontColors}
-						onChange={(value) => handleSelect('fontColor', value)}></Select>
+						onChange={(value) => handleSelect('fontColor', value)}
+					/>
 
 					<Separator />
 
@@ -103,20 +109,20 @@ export const ArticleParamsForm = ({
 						title='Цвет фона'
 						selected={formState.backgroundColor}
 						options={backgroundColors}
-						onChange={(value) =>
-							handleSelect('backgroundColor', value)
-						}></Select>
+						onChange={(value) => handleSelect('backgroundColor', value)}
+					/>
 					<Select
 						title='Ширина контента'
 						selected={formState.contentWidth}
 						options={contentWidthArr}
-						onChange={(value) => handleSelect('contentWidth', value)}></Select>
+						onChange={(value) => handleSelect('contentWidth', value)}
+					/>
 					<div className={styles.bottomContainer}>
 						<Button title='Сбросить' htmlType='reset' type='clear' />
 						<Button title='Применить' htmlType='submit' type='apply' />
 					</div>
 				</form>
 			</aside>
-		</>
+		</div>
 	);
 };
